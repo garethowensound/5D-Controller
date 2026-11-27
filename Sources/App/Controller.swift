@@ -69,7 +69,9 @@ final class Controller: ObservableObject {
     }
 
     func launch() {
-        EventLog.add("Started")
+        EventLog.add("Started from \(Bundle.main.bundlePath)")
+        // `open -a "GOS 5D Controller" --args --open-at-login` (used when installing) turns on Open at Login.
+        if CommandLine.arguments.contains("--open-at-login") { setStartsAtLogin(true) }
         refreshDevices()
         if deviceUID.isEmpty, let digiface = devices.first(where: { $0.name.localizedCaseInsensitiveContains("Digiface") }) {
             deviceUID = digiface.uid
@@ -297,6 +299,8 @@ final class Controller: ObservableObject {
             EventLog.add("Couldn't change Open at Login: \(error.localizedDescription)")
         }
         startsAtLogin = SMAppService.mainApp.status == .enabled
+        EventLog.add("Open at Login is \(startsAtLogin ? "on" : "off")"
+            + (SMAppService.mainApp.status == .requiresApproval ? " (needs approval in System Settings → General → Login Items)" : ""))
     }
 
     // MARK: Summary for the menu and header
