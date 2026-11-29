@@ -306,7 +306,9 @@ final class Controller: ObservableObject {
     // MARK: Summary for the menu and header
 
     var anyOn: Bool { links.contains { $0.isOn == true } }
-    var anyOffline: Bool { links.contains { if case .offline = $0.state { return true } else { return false } } }
+    /// An amp with an address that isn't connected right now. Retries pass through "connecting", so that
+    /// counts too: the icon stays dimmed from the moment an amp is lost until it's actually back.
+    var anyOffline: Bool { links.contains { $0.state != .connected && $0.state != .idle } }
 
     var statusLine: String {
         let on = links.filter { $0.isOn == true }.count
