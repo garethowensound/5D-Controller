@@ -55,6 +55,8 @@ final class AmpLink: ObservableObject, Identifiable {
     @Published private(set) var deviceName: String?
     @Published private(set) var modelLine: String?
     @Published private(set) var lastError: String?
+    /// The loss has been logged: retries may alternate between errors, so log once until it reconnects.
+    private var reportedLoss = false
 
     /// Told whenever the connection (re)establishes, so the controller can apply the wanted state.
     var onConnected: ((AmpLink) -> Void)?
@@ -96,6 +98,7 @@ final class AmpLink: ObservableObject, Identifiable {
                 try await readPower()
                 state = .connected
                 lastError = nil
+                reportedLoss = false
                 onConnected?(self)
                 while !Task.isCancelled {
                     try await Task.sleep(nanoseconds: Self.pollSeconds * 1_000_000_000)
@@ -107,7 +110,7 @@ final class AmpLink: ObservableObject, Identifiable {
                 powerONo = nil
                 if Task.isCancelled { break }
                 let why = error.localizedDescription
-                if lastError != why { EventLog.add("\(config.name): \(why)") }   // once, not at every retry
+                if !reportedLoss { EventLog.add("\(config.name): \(why)"); reportedLoss = true }
                 state = .offline(why)
                 lastError = why
                 isOn = nil
